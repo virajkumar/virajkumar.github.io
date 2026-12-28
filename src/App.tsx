@@ -1,150 +1,90 @@
-import React from "react";
-import "./App.css";
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import TideBackground from './components/TideBackground';
+import Nav from './components/Nav';
+import Footer from './components/Footer';
+import CommandPalette from './components/CommandPalette';
+import { ToastProvider } from './components/ui';
+import Home from './pages/Home';
+import ProjectsPage from './pages/ProjectsPage';
+import ResumePage from './pages/ResumePage';
 
-import Home from "./pages/Home/Home.tsx";
-import Projects from "./pages/Projects/Projects.tsx";
-import Blog from "./pages/Blog/Blog.tsx";
-import Opensource from "./pages/Opensource/Opensource.tsx";
-import Tutoring from "./pages/Dsapage/Dsapage.tsx";
-import Dsapage from "./pages/Dsapage/Dsapage.tsx";
+// The lab is the heaviest page, so it loads only when visited.
+const LabPage = lazy(() => import('./lab/LabPage'));
 
-import { useDispatch, useSelector } from "react-redux";
-import { Routes, Route } from "react-router";
-import { DSA_ITEM_TYPE } from "./store/DSAItemReducer.ts";
-import { AppState } from "./store/AppState.ts";
-import { Bars, BAR_ORDER_TYPE } from "./store/BarOrderReducer.ts";
-import initializeBars from "./pages/Dsapage/initializeBars.ts";
-import { ResetFlag, RESET_FLAG_TYPE } from "./store/ResetFlagReducer.ts";
-import { PUSH_BOX_TYPE } from "./store/PushBoxValReducer.ts";
-import { POP_BOX_TYPE } from "./store/PopBoxReducer.ts";
-import { Stack, STACK_TYPE } from "./store/StackReducer.ts";
-import { QUEUE_TYPE } from "./store/QueueReducer.ts";
-import { ENQUEUE_BOX_TYPE } from "./store/EnqueueBoxReducer.ts";
-import { DEQUEUE_BOX_TYPE } from "./store/DequeueBoxReducer.ts";
-import LCSDP from "./pages/Dsapage/Visualizer/LCSDP/LCSDP.tsx";
-import { LCSDP_TYPE } from "./store/LCSDPReducer.ts";
-import { GRAPH_TYPE } from "./store/GraphReducer.ts";
-import Helmet from 'react-helmet';
+const TITLES: Record<string, string> = {
+  '/': 'Viraj Binod Kumar — Software Engineer',
+  '/projects': 'Projects · Viraj Binod Kumar',
+  '/lab': 'Algorithms Lab · Viraj Binod Kumar',
+  '/resume': 'Résumé · Viraj Binod Kumar',
+};
 
-function App() {
-  const dispatch = useDispatch();
-
-  const currBars = useSelector((state: AppState) => state.reducedBars);
-
-  if (!currBars) {
-    dispatch({
-      type: RESET_FLAG_TYPE,
-      payload: {
-        flag: false,
-      },
-    });
-
-    dispatch({
-      type: DSA_ITEM_TYPE,
-      payload: {
-        name: "insertion-sort",
-      },
-    });
-
-    const initialBars: Bars | null = initializeBars();
-
-    dispatch({
-      type: STACK_TYPE,
-      payload: {
-        stack: [],
-        currSize: 0,
-        maxSize: 5
-      }
-    });
-
-    dispatch({
-      type: QUEUE_TYPE,
-      payload: {
-        queue: [],
-        currSize: 0,
-        maxSize: 5
-      }
-    })
-
-    dispatch({
-      type: ENQUEUE_BOX_TYPE,
-      payload: {
-        empty: false,
-        value: 'A'
-      }
-    })
-
-    dispatch({
-      type: DEQUEUE_BOX_TYPE,
-      payload: {
-        empty: true,
-        value: '',
-        height: 0
-      }
-    })
-
-    dispatch({
-      type: BAR_ORDER_TYPE,
-      payload: {
-        bars: initialBars?.bars,
-        flagShuffle: initialBars?.flagShuffle,
-      },
-    });
-
-    dispatch({
-      type: PUSH_BOX_TYPE,
-      payload: {
-        empty: false,
-        value: 'A'
-      }
-    });
-
-    dispatch({
-      type: POP_BOX_TYPE,
-      payload: {
-        empty: true,
-        value: '',
-        height: 0
-      }
-    });
-
-    dispatch({
-      type: LCSDP_TYPE,
-      payload: {
-        stringX: "",
-        stringY: "",
-        cMatrix: [],
-        bMatrix: [],
-        processed: false,
-        lcsString: ""
-      }
-    });
-
-    dispatch({
-      type: GRAPH_TYPE,
-      payload: {
-        vertices: [],
-        edged: [],
-        processed: false
-      }
-    })
-  }
-
+function NotFound() {
   return (
-    <div id="temp">
-      <Helmet>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      </Helmet>
-      <Routes>
-        <Route path="/" element={<Home />}></Route>
-        <Route path="/dsa" element={<Dsapage />}></Route>
-        <Route path="/projects" element={<Projects />}></Route>
-        <Route path="/blog" element={<Blog />}></Route>
-        <Route path="/open-source" element={<Opensource />}></Route>
-        <Route path="/tutor-services" element={<Tutoring />}></Route>
-      </Routes>
+    <div className="container page-head" style={{ textAlign: 'center', minHeight: '60vh' }}>
+      <div className="eyebrow" style={{ justifyContent: 'center' }}>
+        404
+      </div>
+      <h1>Lost at sea</h1>
+      <p style={{ margin: '14px auto 28px' }}>This page drifted away with the tide.</p>
+      <Link to="/" className="btn btn-primary">
+        Back home
+      </Link>
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  const [palette, setPalette] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    document.title = TITLES[pathname] ?? TITLES['/'];
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((v) => !v);
+      } else if (e.key === '/' && !(e.target as HTMLElement).closest('input, textarea, select')) {
+        e.preventDefault();
+        setPalette(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <ToastProvider>
+      <TideBackground />
+      <div className="app">
+        <a
+          href="#/"
+          className="sr-only"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('main')?.focus();
+          }}
+        >
+          Skip to content
+        </a>
+        <Nav onOpenPalette={() => setPalette(true)} />
+        <main id="main" tabIndex={-1} style={{ outline: 'none' }}>
+          <Suspense fallback={<div className="container page-head">Loading…</div>}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/lab" element={<LabPage />} />
+              <Route path="/resume" element={<ResumePage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </main>
+        <Footer />
+      </div>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+    </ToastProvider>
+  );
+}
